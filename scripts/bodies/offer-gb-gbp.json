@@ -1,0 +1,21 @@
+{
+  "schema": "travel-cse-interview",
+  "customer": { "currency": "GBP", "language": "en", "country": "GB" },
+  "partner": { "metadata": { "touchpoint": "checkout-page" } },
+  "context": {
+    "trip": {
+      "start_date": "2027-03-10T10:00:00Z",
+      "end_date": "2027-03-17T18:00:00Z",
+      "departure_country": "NL",
+      "destination_country": "US",
+      "is_return": true,
+      "total_cost": 1480.00
+    },
+    "travellers": { "adults": 2, "children": 0, "infants": 0, "seniors": 0 },
+    "booking": { "reservation_number": "KL7X2Q" },
+    "flights": [
+      { "departure_country": "NL", "departure_datetime": "2027-03-10T10:00:00Z", "arrival_datetime": "2027-03-10T18:20:00Z" },
+      { "departure_country": "US", "departure_datetime": "2027-03-17T18:00:00Z", "arrival_datetime": "2027-03-18T07:30:00Z" }
+    ]
+  }
+}
