@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MARKETS, TRIP, formatMoney, type MarketCode } from "@/lib/trip";
-import { Inspector, type ApiCall } from "./Inspector";
+import { Header } from "./Header";
+import { Inspector } from "./Inspector";
+import { useApiLog } from "./useApiLog";
 
 // The parts of the XCover responses this page reads.
 type Offer = {
@@ -22,7 +25,14 @@ type Offer = {
     }[];
   };
 };
-type Booking = { id: string; status: string; total_price: number; pds_url?: string; coi?: { url?: string } };
+type Booking = {
+  id: string;
+  status: string;
+  total_price: number;
+  pds_url?: string;
+  coi?: { url?: string };
+};
+
 type Cancellation = { status: string; quotes?: { refund_value?: number }[] };
 
 type OfferState = { status: "loading" } | { status: "ready"; offer: Offer } | { status: "unavailable" };
@@ -45,29 +55,10 @@ export function Checkout() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [cancellation, setCancellation] = useState<Cancellation | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [calls, setCalls] = useState<ApiCall[]>([]);
-  const callId = useRef(0);
+  const { calls, callApi } = useApiLog();
   const latestOfferRequest = useRef(0);
 
   const market = MARKETS[marketCode];
-
-  /** POST to one of our own API routes and record the upstream call in the inspector. */
-  const callApi = useCallback(async (label: string, route: string, body: unknown) => {
-    const id = ++callId.current;
-    try {
-      const res = await fetch(route, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const json = await res.json();
-      setCalls((prev) => [{ id, label, route, ok: Boolean(json.ok), debug: json.debug, error: json.error }, ...prev]);
-      return json as { ok: boolean; data: unknown };
-    } catch {
-      setCalls((prev) => [{ id, label, route, ok: false, error: "Could not reach the app server." }, ...prev]);
-      return { ok: false, data: null };
-    }
-  }, []);
 
   const loadOffer = useCallback(
     async (code: MarketCode) => {
@@ -137,10 +128,7 @@ export function Checkout() {
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
-      <header className="bg-[#00a1de] px-6 py-4 text-white">
-        <h1 className="text-xl font-semibold">Mock KLM checkout</h1>
-        <p className="text-sm text-white/90">Interview prototype with live XCover sandbox calls. Not a real booking site.</p>
-      </header>
+      <Header current="checkout" />
 
       <div className="mx-auto grid max-w-7xl gap-6 p-6 lg:grid-cols-2">
         <main className="space-y-4">
@@ -261,7 +249,7 @@ export function Checkout() {
                   disabled={!canPay}
                   className="mt-4 w-full rounded bg-[#003145] px-4 py-2.5 font-semibold text-white disabled:opacity-40"
                 >
-                  {stage === "paying" ? "Processing…" : `Pay ${formatMoney(total, market)} (mock payment)`}
+                  {stage === "paying" ? "Processing…" : `Pay ${formatMoney(total, market)}`}
                 </button>
                 {offer && choice === null && stage === "checkout" && (
                   <p className="mt-2 text-xs text-zinc-600">Choose a travel protection option to continue.</p>
@@ -306,8 +294,13 @@ export function Checkout() {
                     disabled={stage === "cancelling"}
                     className="rounded border border-red-300 px-3 py-1.5 text-red-800 disabled:opacity-50"
                   >
-                    {stage === "cancelling" ? "Cancelling…" : "Simulate PSS trip cancellation"}
+                    {stage === "cancelling" ? "Cancelling…" : "Cancel trip (PSS cancellation)"}
                   </button>
+                )}
+                {booking && (
+                  <Link href="/manage" className="rounded border border-zinc-300 px-3 py-1.5">
+                    Manage my booking
+                  </Link>
                 )}
                 <button onClick={startOver} className="rounded border border-zinc-300 px-3 py-1.5">
                   Start a new booking

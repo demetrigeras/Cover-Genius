@@ -25,13 +25,22 @@ function Json({ value }: { value: unknown }) {
   );
 }
 
-export function Inspector({ calls }: { calls: ApiCall[] }) {
+const DEFAULT_DESCRIPTION =
+  "Live calls from this app's server to the XCover sandbox, newest first. Credentials are masked.";
+
+export function Inspector({
+  calls,
+  title = "API inspector",
+  description = DEFAULT_DESCRIPTION,
+}: {
+  calls: ApiCall[];
+  title?: string;
+  description?: string;
+}) {
   return (
     <section className="rounded-lg border border-zinc-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">API inspector</h2>
-      <p className="mt-1 text-sm text-zinc-600">
-        Live calls from this app&apos;s server to the XCover sandbox, newest first. Credentials are masked.
-      </p>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-1 text-sm text-zinc-600">{description}</p>
 
       {calls.length === 0 && <p className="mt-4 text-sm text-zinc-500">No calls yet.</p>}
 

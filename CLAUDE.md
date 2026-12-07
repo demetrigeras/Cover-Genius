@@ -9,6 +9,7 @@ Interview case study for a Client Solutions Engineer role at Cover Genius. A moc
 - `npm run dev`: start the app
 - `npm run build`: build and typecheck (run this before `npx tsc --noEmit`; Next generates types on first build)
 - `npm run lint`
+- `npm run reset`: clear the bookings and claims the running app holds in memory (`npm run reset -- 3001` for another port)
 - `npm test`: unit tests (Vitest, in `tests/`). They mock `fetch` and never call XCover. Add or update a test when a route or `lib/xcover.ts` changes.
 - `node --env-file=.env.local scripts/probe-offer.mjs scripts/bodies/offer-nl-eur.json`: send one signed create-offer call and print the raw result
 
@@ -31,7 +32,7 @@ Interview case study for a Client Solutions Engineer role at Cover Genius. A moc
 
 ## XCover contract (verified against the sandbox)
 
-Docs: https://partner-docs.covergenius.com (Markdown at any page URL plus `.md`; index at `/llms.txt`). This project uses the Offers API.
+Docs: https://partner-docs.covergenius.com (Markdown at any page URL plus `.md`; index at `/llms.txt`). This project uses the Offers API. The endpoint reference is under `/offers/api/reference/` (create-offer, confirm-offer, opt-out-offer, cancel-booking, modify-booking, confirm-booking); the implementation was checked against it.
 
 Auth, on every request:
 - `Date`: `new Date().toUTCString()`
@@ -55,7 +56,7 @@ Create-offer body: see `scripts/bodies/offer-nl-eur.json`. Fields found by probi
 - `context.booking`: `reservation_number`
 - `context.flights[]`: `departure_country`, `departure_datetime`, `arrival_datetime`
 
-Confirm needs `quotes[].id` (the product `id` from the offer response) and `policyholder` (`first_name`, `last_name`, `email`, `country`). Send an `x-idempotency-key` UUID header on confirm.
+Confirm needs `quotes[].id` (the product `id` from the offer response) and `policyholder` (`first_name`, `last_name`, `email`, `phone` (nullable), `country`). Send an `x-idempotency-key` UUID header on confirm.
 
 ## Sandbox quirks
 
@@ -70,3 +71,18 @@ Confirm needs `quotes[].id` (the product `id` from the offer response) and `poli
 - United Kingdom: `country: "GB"`, `currency: "GBP"`
 
 Sample trip: return Amsterdam (AMS) to New York (JFK), 2 adults.
+
+## Claim-status webhooks
+
+Claim status comes from XClaim, a separate Cover Genius product with its own host and JWT login. This project has no XClaim credentials, and XClaim cannot reach localhost, so:
+
+- `app/api/webhooks/claims/route.ts` is a real receiver. `POST` verifies the signature and stores the event; `GET ?bookingReference=` returns the stored events for a booking.
+- `app/api/claims/route.ts` is a simulated XClaim: it creates a claim from the form on `/manage` (amount, description) and POSTs a signed webhook in the documented format to the receiver; called with only `claimReference` it sends the next status. Keep it clearly labelled as simulated in the UI and README.
+- `lib/claims.ts` holds the signature check, status labels, the simulated sender and in-memory stores; `lib/bookings.ts` remembers policies confirmed in the checkout. Both are lost on restart.
+- `/manage` (`components/ManageBookings.tsx`) lists policies via `GET /api/bookings`, with a claim form and the statuses received by webhook.
+
+Documented format (XClaim docs, `/xclaim/webhooks/`):
+- Body: `{ "event": "claim.status-category-update", "payload": { id, claimReference, bookingReference, statusCategory: { externalStatus, externalLabel }, claimDetails } }`. `bookingReference` is the policy number ending in `-INS`.
+- Header: `XClaim-Signature: sha256=<HMAC-SHA256 of the raw body>`, using a key the partner chooses (`XCLAIM_WEBHOOK_KEY`). The docs do not say hex or base64, so the receiver accepts both.
+- The webhook URL and key are supplied per claim, in the `webhooks` field of the XClaim create-claim request. Reply with a 2xx or it is re-sent.
+- Booking webhooks (`BOOKING_CREATED`, `BOOKING_UPDATED`, `BOOKING_CANCELLED`) are a different mechanism: registered through the CSE, signed with HMAC-SHA256 over `date: <Date header>`. Not implemented here.

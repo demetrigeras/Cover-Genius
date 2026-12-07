@@ -7,6 +7,7 @@ export const TEST_ENV = {
   XCOVER_API_KEY: "test-api-key-1234567890",
   XCOVER_API_SECRET: "test-secret",
   XCOVER_SCHEMA: "travel-test-schema",
+  XCLAIM_WEBHOOK_KEY: "test-webhook-key",
 };
 
 export function stubEnv() {

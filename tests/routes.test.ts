@@ -72,6 +72,7 @@ describe("POST /api/confirm", () => {
     expect(body.quotes[0].insured).toHaveLength(2);
     expect(body.policyholder).toMatchObject({ country: "NL" });
     expect(body.policyholder.email).toContain("@");
+    expect(body.policyholder).toHaveProperty("phone", null);
     expect(headers["x-idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/);
     expect((await res.json()).data.status).toBe("CONFIRMED");
   });

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "KLM × XCover checkout prototype",
-  description: "Mock KLM checkout with live XCover insurance offers",
+  description: "KLM checkout with live XCover insurance offers",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
