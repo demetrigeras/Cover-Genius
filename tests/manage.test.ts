@@ -142,3 +142,85 @@ describe("POST /api/reset", () => {
     expect((await res.json()).bookings).toEqual([]);
   });
 });
+
+describe("date change (modify booking)", () => {
+  async function routes() {
+    const { POST: preview } = await import("@/app/api/modify/preview/route");
+    const { POST: confirmChange } = await import("@/app/api/modify/confirm/route");
+    return { preview, confirmChange };
+  }
+
+  it("asks XCover to price the new return date using the flat modify field names", async () => {
+    const { preview } = await routes();
+    await buyPolicy("MODIF-AAAAA-INS");
+    const fetchMock = stubFetch(200, { update_id: "upd-AAAAA", total_price: 226.62, total_price_diff: 63.94 });
+
+    const res = await preview(postJson({ bookingId: "MODIF-AAAAA-INS", returnDate: "2027-03-25" }));
+    const [url, init] = fetchMock.mock.calls[0];
+
+    expect(init.method).toBe("PATCH");
+    expect(url).toBe("https://xcover.test/x/partners/TEST1/bookings/MODIF-AAAAA-INS/quote_for_update");
+    expect(JSON.parse(init.body as string)).toEqual({
+      quotes: [{
+        id: QUOTE_ID,
+        update_fields: { trip_start_date: "2027-03-10T10:00:00Z", trip_end_date: "2027-03-25T05:30:00Z" },
+      }],
+    });
+    expect((await res.json()).data.total_price_diff).toBe(63.94);
+    // A preview changes nothing
+    expect(await bookingFromList("MODIF-AAAAA-INS")).toMatchObject({ totalPrice: 162.68, tripEnd: "2027-03-18T05:30:00Z" });
+  });
+
+  it("applies the change on confirm and stores the new price and return date", async () => {
+    const { preview, confirmChange } = await routes();
+    await buyPolicy("MODIF-BBBBB-INS");
+    stubFetch(200, { update_id: "upd-BBBBB", total_price: 226.62, total_price_diff: 63.94 });
+    await preview(postJson({ bookingId: "MODIF-BBBBB-INS", returnDate: "2027-03-25" }));
+
+    const fetchMock = stubFetch(201, { status: "CONFIRMED", total_price: 226.62 });
+    const res = await confirmChange(postJson({ updateId: "upd-BBBBB" }));
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://xcover.test/x/partners/TEST1/bookings/MODIF-BBBBB-INS/confirm_update/upd-BBBBB/"
+    );
+    expect(res.status).toBe(200);
+    expect(await bookingFromList("MODIF-BBBBB-INS")).toMatchObject({ totalPrice: 226.62, tripEnd: "2027-03-25T05:30:00Z" });
+  });
+
+  it("will not apply the same priced change twice", async () => {
+    const { preview, confirmChange } = await routes();
+    await buyPolicy("MODIF-CCCCC-INS");
+    stubFetch(200, { update_id: "upd-CCCCC", total_price: 200, total_price_diff: 37.32 });
+    await preview(postJson({ bookingId: "MODIF-CCCCC-INS", returnDate: "2027-03-22" }));
+    stubFetch(201, { status: "CONFIRMED", total_price: 200 });
+    await confirmChange(postJson({ updateId: "upd-CCCCC" }));
+
+    const fetchMock = stubFetch(201, {});
+    expect((await confirmChange(postJson({ updateId: "upd-CCCCC" }))).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the stored booking unchanged when XCover rejects the confirm", async () => {
+    const { preview, confirmChange } = await routes();
+    await buyPolicy("MODIF-DDDDD-INS");
+    stubFetch(200, { update_id: "upd-DDDDD", total_price: 300, total_price_diff: 137.32 });
+    await preview(postJson({ bookingId: "MODIF-DDDDD-INS", returnDate: "2027-04-01" }));
+
+    stubFetch(422, { code: "update_failed" });
+    await confirmChange(postJson({ updateId: "upd-DDDDD" }));
+    expect(await bookingFromList("MODIF-DDDDD-INS")).toMatchObject({ totalPrice: 162.68, tripEnd: "2027-03-18T05:30:00Z" });
+  });
+
+  it("rejects an unknown booking, a malformed date and a return before departure without calling XCover", async () => {
+    const { preview } = await routes();
+    await buyPolicy("MODIF-EEEEE-INS");
+    const fetchMock = stubFetch();
+    const attempt = async (body: unknown) => (await preview(postJson(body))).status;
+
+    expect(await attempt({ bookingId: "NOPE2-NOPE2-INS", returnDate: "2027-03-25" })).toBe(400);
+    expect(await attempt({ bookingId: "MODIF-EEEEE-INS", returnDate: "25/03/2027" })).toBe(400);
+    expect(await attempt({ bookingId: "MODIF-EEEEE-INS", returnDate: "2027-03-09" })).toBe(400);
+    expect(await attempt({ bookingId: "MODIF-EEEEE-INS", returnDate: "2027-03-18" })).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

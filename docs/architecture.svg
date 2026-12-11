@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+  <marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker>
+</defs>
+<rect width="1600" height="900" fill="#FFFFFF"/>
+<text x="40" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#0F172A">Architecture: travel insurance in the KLM booking journey</text>
+<rect x="40" y="80" width="360" height="606" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0F172A">CUSTOMER BROWSER</text>
+<text x="60" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#475569">no credentials</text>
+<rect x="470" y="80" width="430" height="606" rx="14" fill="#E6F6FC" stroke="#7CCDEB" stroke-width="1.5"/>
+<text x="490" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0F172A">KLM BACKEND (Next.js server)</text>
+<text x="490" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#475569">holds API key and secret</text>
+<rect x="970" y="80" width="590" height="606" rx="14" fill="#F3F0FF" stroke="#C4B5FD" stroke-width="1.5"/>
+<text x="990" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#0F172A">COVER GENIUS</text>
+<text x="990" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#475569">paths start with /partners/{code}</text>
+<text x="60" y="182" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#475569">CHECKOUT PAGE  /</text>
+<text x="990" y="182" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#475569">XCOVER OFFERS API</text>
+<text x="60" y="514" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#475569">MANAGE MY BOOKING PAGE  /manage</text>
+<line x1="60" y1="492" x2="1540" y2="492" stroke="#94A3B8" stroke-width="1" stroke-dasharray="5 6"/>
+<text x="990" y="590" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#475569"></text>
+<rect x="56" y="196" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="231" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Page load / switch market</text>
+<rect x="486" y="196" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="221" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/offer</text>
+<text x="500" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">build trip body, sign request</text>
+<rect x="986" y="196" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="1000" y="221" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST …/offers/</text>
+<text x="1000" y="242" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">price, benefits, policy wording link</text>
+<line x1="389" y1="225" x2="481" y2="225" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="889" y1="225" x2="981" y2="225" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="56" y="270" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="305" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Add protection + Pay</text>
+<rect x="486" y="270" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="295" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/confirm</text>
+<text x="500" y="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">idempotency key, save policy</text>
+<rect x="986" y="270" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="1000" y="295" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST …/offers/{offer_id}/confirm/</text>
+<text x="1000" y="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">policy number, status CONFIRMED</text>
+<line x1="389" y1="299" x2="481" y2="299" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="889" y1="299" x2="981" y2="299" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="56" y="344" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="379" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Decline + Pay</text>
+<rect x="486" y="344" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="369" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/opt-out</text>
+<text x="500" y="390" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">record the decline</text>
+<rect x="986" y="344" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="1000" y="369" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST …/offers/{offer_id}/opt_out/</text>
+<text x="1000" y="390" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">204, decline recorded</text>
+<line x1="389" y1="373" x2="481" y2="373" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="889" y1="373" x2="981" y2="373" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="56" y="418" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="453" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Cancel trip</text>
+<rect x="486" y="418" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="443" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/cancel</text>
+<text x="500" y="464" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">mark policy cancelled</text>
+<rect x="986" y="418" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="1000" y="443" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST …/bookings/{booking_id}/cancel</text>
+<text x="1000" y="464" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">status CANCELLED, refund amount</text>
+<line x1="389" y1="447" x2="481" y2="447" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="889" y1="447" x2="981" y2="447" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="56" y="528" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="563" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Change return date</text>
+<rect x="486" y="528" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="553" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/modify/preview → /confirm</text>
+<text x="500" y="574" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">show price difference, then apply</text>
+<rect x="986" y="528" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.4"/>
+<text x="1000" y="553" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">PATCH …/bookings/{booking_id}/quote_for_update</text>
+<text x="1000" y="574" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">then POST …/confirm_update/{update_id}/</text>
+<line x1="389" y1="557" x2="481" y2="557" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="889" y1="557" x2="981" y2="557" stroke="#334155" stroke-width="2.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="56" y="602" width="328" height="58" rx="9" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="70" y="637" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0F172A">Claim status</text>
+<rect x="486" y="602" width="398" height="58" rx="9" fill="#FFFFFF" stroke="#38A9D6" stroke-width="1.4"/>
+<text x="500" y="627" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">POST /api/webhooks/claims</text>
+<text x="500" y="648" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">verify signature, store status</text>
+<rect x="986" y="602" width="558" height="58" rx="9" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/>
+<text x="1000" y="627" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="600" fill="#0F172A">Webhook: claim.status-category-update</text>
+<text x="1000" y="648" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13.5" fill="#475569">header XClaim-Signature: sha256=…</text>
+<line x1="983" y1="631" x2="889" y2="631" stroke="#B45309" stroke-width="2.2" marker-end="url(#w)"/>
+<line x1="483" y1="631" x2="389" y2="631" stroke="#B45309" stroke-width="2.2" marker-end="url(#w)"/>
+<text x="1530" y="627" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#B45309">XCLAIM</text>
+<rect x="40" y="706" width="480" height="170" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+<text x="58" y="736" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A">Request signing (every XCover call)</text>
+<text x="58" y="762" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">Date: &lt;now, GMT&gt;</text>
+<text x="58" y="785" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">X-Api-Key: &lt;api key&gt;</text>
+<text x="58" y="808" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">Authorization: Signature keyId=…,</text>
+<text x="58" y="831" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">  algorithm="hmac-sha512", signature=…</text>
+<text x="58" y="854" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">signature = HMAC-SHA512(secret, "date: &lt;Date&gt;")</text>
+<rect x="560" y="706" width="480" height="170" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+<text x="578" y="736" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A">Webhook verification (claim status)</text>
+<text x="578" y="762" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">XClaim-Signature: sha256=&lt;signature&gt;</text>
+<text x="578" y="785" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">signature = HMAC-SHA256(webhook key, raw body)</text>
+<text x="578" y="808" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">wrong or missing signature → 401</text>
+<text x="578" y="831" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1E293B" xml:space="preserve">valid → status stored, reply 200</text>
+<rect x="1080" y="706" width="480" height="170" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+<text x="1098" y="736" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#0F172A">Design rules</text>
+<text x="1098" y="762" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1E293B" xml:space="preserve">• Credentials exist only on the KLM backend</text>
+<text x="1098" y="785" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1E293B" xml:space="preserve">• Insurance never blocks checkout: if the offer</text>
+<text x="1098" y="808" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1E293B" xml:space="preserve">   call fails or times out, the offer is hidden</text>
+<text x="1098" y="831" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1E293B" xml:space="preserve">• Confirm only after payment is collected</text>
+<text x="1098" y="854" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1E293B" xml:space="preserve">• Idempotency key on confirm: safe to retry</text>
+</svg>

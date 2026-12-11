@@ -87,6 +87,17 @@ describe("xcoverRequest result", () => {
     expect(toResponse(result).status).toBe(422);
   });
 
+  it("stops waiting once its timeout passes, even before the request is sent", async () => {
+    const fetchMock = stubFetch();
+    const result = await xcoverRequest("POST", "/a", {}, { timeoutMs: 20, delayMs: 500 });
+
+    expect(result.ok).toBe(false);
+    expect(result.debug.status).toBe(0);
+    expect(result.data).toEqual({ error: "TimeoutError" });
+    expect(result.debug.latencyMs).toBeLessThan(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("turns a timeout into status 0 and a 504 for the browser, without throwing", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new DOMException("timed out", "TimeoutError");

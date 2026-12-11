@@ -15,7 +15,15 @@ export type XCoverDebug = {
 
 export type XCoverResult = { ok: boolean; data: unknown; debug: XCoverDebug };
 
-const TIMEOUT_MS = 8000;
+const DEFAULT_TIMEOUT_MS = 8000;
+
+export type XCoverOptions = {
+  headers?: Record<string, string>;
+  /** Give up after this long. The time spent in delayMs counts towards it. */
+  timeoutMs?: number;
+  /** Demo only: wait this long before sending, to imitate a slow response. */
+  delayMs?: number;
+};
 
 function env(name: string): string {
   const value = process.env[name];
@@ -41,7 +49,7 @@ export async function xcoverRequest(
   method: "POST" | "PATCH" | "GET",
   path: string,
   body?: unknown,
-  extraHeaders: Record<string, string> = {}
+  options: XCoverOptions = {}
 ): Promise<XCoverResult> {
   const apiKey = env("XCOVER_API_KEY");
   const url = env("XCOVER_BASE_URL") + path;
@@ -58,7 +66,7 @@ export async function xcoverRequest(
     Date: date,
     "X-Api-Key": apiKey,
     Authorization: `Signature keyId="${apiKey}",algorithm="hmac-sha512",signature="${signature}"`,
-    ...extraHeaders,
+    ...options.headers,
   };
 
   // What the browser is allowed to see: same headers with the credentials masked.
@@ -73,11 +81,13 @@ export async function xcoverRequest(
   let status = 0;
   let responseBody: unknown = null;
   try {
+    const signal = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    if (options.delayMs) await delay(options.delayMs, signal);
     const res = await fetch(url, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal,
       cache: "no-store",
     });
     status = res.status;
@@ -97,6 +107,17 @@ export async function xcoverRequest(
     data: responseBody,
     debug: { method, url, requestHeaders, requestBody: body ?? null, status, responseBody, latencyMs },
   };
+}
+
+/** Wait, but stop early with the signal's error if the timeout fires first. */
+function delay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
 }
 
 /** Turn an XCover result into the { data, debug } response every route returns. */

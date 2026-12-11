@@ -19,9 +19,15 @@ type Booking = {
   market: MarketCode;
   status: string;
   totalPrice: number;
+  route: string;
+  tripStart: string;
+  tripEnd: string;
   createdAt: string;
   claims: Claim[];
 };
+
+// What XCover returns for a date change: the new policy price and the difference.
+type DateChangeQuote = { update_id: string; total_price: number; total_price_diff: number };
 
 const FINAL_STATUS = "APPROVED_FULFILLED";
 
@@ -88,9 +94,93 @@ function ClaimForm({ booking, onSubmit, onCancel }: {
   );
 }
 
+function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+}
+
+/** Two steps: check what the policy costs with the new return date, then apply the change. */
+function DateChangeForm({ booking, onPreview, onConfirm, onCancel }: {
+  booking: Booking;
+  onPreview: (returnDate: string) => Promise<DateChangeQuote | string>;
+  onConfirm: (updateId: string) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const [returnDate, setReturnDate] = useState(booking.tripEnd.slice(0, 10));
+  const [quote, setQuote] = useState<DateChangeQuote | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const market = MARKETS[booking.market];
+  const earliest = new Date(Date.parse(booking.tripStart) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  async function checkPrice(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const result = await onPreview(returnDate);
+    if (typeof result === "string") setError(result);
+    else setQuote(result);
+    setBusy(false);
+  }
+
+  async function confirm() {
+    if (!quote) return;
+    setBusy(true);
+    setError(await onConfirm(quote.update_id));
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={checkPrice} className="mt-3 space-y-3 rounded border border-zinc-200 bg-zinc-50 p-3">
+      <div>
+        <label htmlFor={`return-${booking.id}`} className="block font-medium">
+          New return date
+        </label>
+        <input
+          id={`return-${booking.id}`}
+          type="date"
+          required
+          min={earliest}
+          value={returnDate}
+          onChange={(e) => {
+            setReturnDate(e.target.value);
+            setQuote(null); // a new date needs a new price
+          }}
+          className="mt-1 rounded border border-zinc-300 bg-white px-2 py-1.5"
+        />
+      </div>
+
+      {quote && (
+        <p className="rounded bg-white p-2">
+          Policy price with the new date: <strong>{formatMoney(quote.total_price, market)}</strong> (
+          {quote.total_price_diff >= 0 ? "+" : "−"}
+          {formatMoney(Math.abs(quote.total_price_diff), market)}{" "}
+          {quote.total_price_diff >= 0 ? "to pay" : "refund"})
+        </p>
+      )}
+      {error && <p className="text-red-700">{error}</p>}
+
+      <div className="flex gap-2">
+        {quote ? (
+          <button type="button" onClick={confirm} disabled={busy} className="rounded bg-[#003145] px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+            {busy ? "Updating…" : "Confirm change"}
+          </button>
+        ) : (
+          <button type="submit" disabled={busy} className="rounded bg-[#003145] px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+            {busy ? "Checking…" : "Check price"}
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className="rounded border border-zinc-300 bg-white px-3 py-1.5">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function ManageBookings() {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [openForm, setOpenForm] = useState<string | null>(null); // booking id whose claim form is open
+  const [openDateForm, setOpenDateForm] = useState<string | null>(null); // booking id whose date form is open
   const { calls, callApi } = useApiLog();
 
   const refresh = useCallback(async () => {
@@ -115,6 +205,28 @@ export function ManageBookings() {
     });
     if (!result.ok) return result.error ?? "The claim webhook was not accepted.";
     setOpenForm(null);
+    await refresh();
+    return null;
+  }
+
+  /** Explain a failed XCover call, including the sandbox's rate limit on date changes. */
+  function failureMessage(result: { data: unknown; error?: string }): string {
+    const message = (result.data as { message?: unknown } | null)?.message;
+    return result.error ?? (typeof message === "string" ? message : "XCover did not accept the change.");
+  }
+
+  async function previewDateChange(booking: Booking, returnDate: string) {
+    const result = await callApi("Modify booking: preview new dates", "/api/modify/preview", {
+      bookingId: booking.id,
+      returnDate,
+    });
+    return result.ok ? (result.data as DateChangeQuote) : failureMessage(result);
+  }
+
+  async function confirmDateChange(updateId: string) {
+    const result = await callApi("Modify booking: confirm", "/api/modify/confirm", { updateId });
+    if (!result.ok) return failureMessage(result);
+    setOpenDateForm(null);
     await refresh();
     return null;
   }
@@ -151,7 +263,7 @@ export function ManageBookings() {
               <section key={booking.id} className="rounded-lg border border-zinc-200 bg-white p-4 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-lg font-semibold">
-                    {TRIP.outbound.from} → {TRIP.outbound.to}, return · booking {TRIP.reservationNumber}
+                    {booking.route ?? "AMS → JFK"}, return · booking {TRIP.reservationNumber}
                   </h2>
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-semibold ${
@@ -165,6 +277,23 @@ export function ManageBookings() {
                   Travel protection policy <span className="font-mono">{booking.id}</span> ·{" "}
                   {formatMoney(booking.totalPrice, market)} · {market.label}
                 </p>
+                <p className="mt-1 text-zinc-700">
+                  Travel dates: {formatDay(booking.tripStart)} to {formatDay(booking.tripEnd)}
+                </p>
+
+                {booking.status === "CONFIRMED" &&
+                  (openDateForm === booking.id ? (
+                    <DateChangeForm
+                      booking={booking}
+                      onPreview={(returnDate) => previewDateChange(booking, returnDate)}
+                      onConfirm={confirmDateChange}
+                      onCancel={() => setOpenDateForm(null)}
+                    />
+                  ) : (
+                    <button onClick={() => setOpenDateForm(booking.id)} className="mt-2 rounded border border-zinc-300 px-3 py-1.5">
+                      Change return date
+                    </button>
+                  ))}
 
                 <h3 className="mt-4 font-semibold">Claims</h3>
                 {booking.claims.length === 0 && <p className="mt-1 text-zinc-600">No claims on this policy.</p>}
@@ -212,9 +341,9 @@ export function ManageBookings() {
 
         <aside>
           <Inspector
-            title="Webhook log"
+            title="API and webhook log"
             calls={calls}
-            description="Claim status webhooks posted to this app's receiver (/api/webhooks/claims), newest first. Each row shows the signed request and the receiver's reply."
+            description="Date changes sent to XCover and claim status webhooks received by this app, newest first. Each row shows the request and the reply."
           />
         </aside>
       </div>
