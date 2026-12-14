@@ -68,8 +68,56 @@ function plainText(html: string | undefined): string {
   return (html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function formatDate(iso: string, language: LanguageCode): string {
-  return new Date(iso).toLocaleString(language === "nl" ? "nl-NL" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+function dateLocale(language: LanguageCode): string {
+  return language === "nl" ? "nl-NL" : "en-GB";
+}
+
+function formatDay(iso: string, language: LanguageCode): string {
+  return new Date(iso).toLocaleDateString(dateLocale(language), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatTime(iso: string, language: LanguageCode): string {
+  return new Date(iso).toLocaleTimeString(dateLocale(language), { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+}
+
+// Shared styles for the checkout.
+const CARD = "rounded-lg border border-zinc-200 bg-white shadow-sm";
+const LABEL = "block text-xs font-semibold uppercase tracking-wide text-zinc-600";
+const FIELD = "mt-1 block rounded-md border border-zinc-300 bg-white px-3 py-2 disabled:opacity-50";
+const SECONDARY_BUTTON = "rounded-md border border-[#006b9a] bg-white px-3 py-2 text-[#006b9a] hover:bg-[#e6f6fc]";
+
+function pill(selected: boolean): string {
+  return `rounded-full border px-4 py-1.5 text-sm disabled:opacity-50 ${
+    selected ? "border-[#003145] bg-[#003145] font-semibold text-white" : "border-zinc-300 bg-white hover:border-[#00a1de]"
+  }`;
+}
+
+function option(selected: boolean): string {
+  return `flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm ${
+    selected ? "border-[#006b9a] bg-[#e6f6fc]" : "border-zinc-300 bg-white hover:border-[#00a1de]"
+  }`;
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+      <path d="M3 8.5l3.2 3.2L13 5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function PlaneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)" />
+    </svg>
+  );
 }
 
 export function Checkout() {
@@ -86,7 +134,7 @@ export function Checkout() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [cancellation, setCancellation] = useState<Cancellation | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { calls, callApi } = useApiLog();
+  const { calls, callApi, clearCalls } = useApiLog();
   const latestOfferRequest = useRef(0);
 
   const market = MARKETS[marketCode];
@@ -187,78 +235,150 @@ export function Checkout() {
   const refund = cancellation?.quotes?.[0]?.refund_value;
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+    <div className="min-h-screen bg-[#f2f7fa] text-[#0b2a3a]">
       <Header current="checkout" />
+
+      {/* Where the customer is in the booking: the insurance offer sits in the last step */}
+      <div className="border-b border-zinc-200 bg-white">
+        <ol className="mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-2 px-6 py-3 text-sm">
+          {t.steps.map((step, i) => {
+            const isCurrent = i === t.steps.length - 1;
+            return (
+              <li key={step} aria-current={isCurrent ? "step" : undefined} className="flex items-center gap-2">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                    isCurrent ? "bg-[#003145] text-white" : "bg-[#e6f6fc] text-[#006b9a]"
+                  }`}
+                >
+                  {isCurrent ? i + 1 : <CheckIcon />}
+                </span>
+                <span className={isCurrent ? "font-semibold text-[#003145]" : "text-zinc-600"}>{step}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       <div className="mx-auto grid max-w-7xl gap-6 p-6 lg:grid-cols-2">
         <main className="space-y-4">
-          {/* Market switch */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-4">
-            <h2 className="text-lg font-semibold">{t.market}</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {Object.values(MARKETS).map((m) => (
-                <button
-                  key={m.code}
-                  onClick={() => setMarketCode(m.code)}
-                  disabled={stage !== "checkout"}
-                  aria-pressed={m.code === marketCode}
-                  className={`rounded border px-3 py-1.5 text-sm disabled:opacity-50 ${
-                    m.code === marketCode ? "border-[#00a1de] bg-[#e6f6fc] font-semibold" : "border-zinc-300 bg-white"
-                  }`}
-                >
-                  {m.label} ({m.currency})
-                </button>
-              ))}
+          <h2 className="text-2xl font-semibold text-[#003145]">{t.pageTitle}</h2>
+
+          {/* Market and language */}
+          <section className={`${CARD} flex flex-wrap gap-x-10 gap-y-4 p-5`}>
+            <div>
+              <h3 className={LABEL}>{t.market}</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {Object.values(MARKETS).map((m) => (
+                  <button
+                    key={m.code}
+                    onClick={() => setMarketCode(m.code)}
+                    disabled={stage !== "checkout"}
+                    aria-pressed={m.code === marketCode}
+                    className={pill(m.code === marketCode)}
+                  >
+                    {m.label} ({m.currency})
+                  </button>
+                ))}
+              </div>
             </div>
             {/* The language is its own choice: a customer in either market can read the checkout in either language */}
-            <h2 className="mt-3 text-lg font-semibold">{t.language}</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {Object.values(LANGUAGES).map((l) => (
-                <button
-                  key={l.code}
-                  onClick={() => setLanguage(l.code)}
-                  disabled={stage !== "checkout"}
-                  aria-pressed={l.code === language}
-                  lang={l.code}
-                  className={`rounded border px-3 py-1.5 text-sm disabled:opacity-50 ${
-                    l.code === language ? "border-[#00a1de] bg-[#e6f6fc] font-semibold" : "border-zinc-300 bg-white"
-                  }`}
-                >
-                  {l.label}
-                </button>
-              ))}
+            <div>
+              <h3 className={LABEL}>{t.language}</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {Object.values(LANGUAGES).map((l) => (
+                  <button
+                    key={l.code}
+                    onClick={() => setLanguage(l.code)}
+                    disabled={stage !== "checkout"}
+                    aria-pressed={l.code === language}
+                    lang={l.code}
+                    className={pill(l.code === language)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
           {/* Itinerary */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-4">
-            <h2 className="text-lg font-semibold">{t.yourTrip}</h2>
-            <p className="text-sm text-zinc-600">
-              {t.bookingReference} {TRIP.reservationNumber} · {trip.passengers.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
-            </p>
-            <ul className="mt-2 space-y-1 text-sm">
-              {[trip.outbound, trip.inbound].map((f) => (
-                <li key={f.flight}>
-                  <span className="font-mono">{f.flight}</span> {f.from} → {f.to}, {t.departs} {formatDate(f.departure, language)} ·{" "}
-                  {money(legFare(market, destination, f.date))} {t.perAdult}
+          <section className={`${CARD} overflow-hidden`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-[#003145] px-5 py-3 text-white">
+              <h3 className="text-lg font-semibold">
+                {t.yourTrip}: {TRIP.origin.city} – {trip.destination.city}
+              </h3>
+              <p className="text-sm text-white/90">
+                {t.bookingReference} <span className="font-mono">{TRIP.reservationNumber}</span>
+              </p>
+            </div>
+
+            <ul className="divide-y divide-zinc-200">
+              {[
+                { leg: t.outbound, f: trip.outbound, fromCity: TRIP.origin.city, toCity: trip.destination.city },
+                { leg: t.inbound, f: trip.inbound, fromCity: trip.destination.city, toCity: TRIP.origin.city },
+              ].map(({ leg, f, fromCity, toCity }) => (
+                <li key={f.flight} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
+                  <div className="w-36">
+                    <p className={LABEL}>{leg}</p>
+                    <p className="text-sm font-medium">{formatDay(f.departure, language)}</p>
+                    <p className="font-mono text-xs text-zinc-600">{f.flight}</p>
+                  </div>
+                  <div className="flex min-w-56 flex-1 items-center gap-3">
+                    <div>
+                      <p className="text-xl font-semibold text-[#003145]">{formatTime(f.departure, language)}</p>
+                      <p className="text-sm text-zinc-600">
+                        {fromCity} ({f.from})
+                      </p>
+                    </div>
+                    <div aria-hidden="true" className="flex flex-1 items-center gap-1 text-[#00a1de]">
+                      <span className="h-px flex-1 bg-[#00a1de]" />
+                      <PlaneIcon />
+                      <span className="h-px flex-1 bg-[#00a1de]" />
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xl font-semibold text-[#003145]">
+                        {formatTime(f.arrival, language)}
+                        {f.arrival.slice(0, 10) !== f.departure.slice(0, 10) && (
+                          <sup className="ml-0.5 text-xs font-medium text-zinc-600">+1</sup>
+                        )}
+                      </p>
+                      <p className="text-sm text-zinc-600">
+                        {toCity} ({f.to})
+                      </p>
+                    </div>
+                  </div>
+                  <p className="w-32 text-right">
+                    <span className="block text-lg font-semibold text-[#003145]">
+                      {money(legFare(market, destination, f.date))}
+                    </span>
+                    <span className="text-xs text-zinc-600">{t.perAdult}</span>
+                  </p>
                 </li>
               ))}
             </ul>
-            {/* The flight total is the two fares times the number of adults; XCover gets that total and the adult count */}
-            <p className="mt-1 text-sm text-zinc-600">
-              {t.adultCount(adults)} × {money(flightsCost / adults)} = <strong>{money(flightsCost)}</strong>
-            </p>
 
-            {/* Changing either value requests a new offer, so the insurance price follows the trip */}
-            <div className="mt-3 flex flex-wrap gap-4 text-sm">
+            <div className="border-t border-zinc-200 bg-[#f7fbfd] px-5 py-3 text-sm">
+              <p>
+                <span className="font-medium">{t.travellers}:</span>{" "}
+                {trip.passengers.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
+              </p>
+              {/* The flight total is the two fares times the number of adults; XCover gets that total and the adult count */}
+              <p className="mt-1">
+                {t.adultCount(adults)} × {money(flightsCost / adults)} = <strong>{money(flightsCost)}</strong>
+                <span className="ml-3 text-xs text-zinc-600">{t.timesInUtc}</span>
+              </p>
+            </div>
+
+            {/* Changing any of these requests a new offer, so the insurance price follows the trip */}
+            <div className="flex flex-wrap gap-4 border-t border-zinc-200 px-5 py-4 text-sm">
               <div>
-                <span className="block font-medium">{t.from}</span>
-                <p className="mt-1 rounded border border-zinc-200 bg-zinc-50 px-2 py-1.5">
+                <span className={LABEL}>{t.from}</span>
+                <p className="mt-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2">
                   {TRIP.origin.city} ({TRIP.origin.code})
                 </p>
               </div>
               <div>
-                <label htmlFor="destination" className="block font-medium">
+                <label htmlFor="destination" className={LABEL}>
                   {t.to}
                 </label>
                 <select
@@ -266,7 +386,7 @@ export function Checkout() {
                   value={destination}
                   onChange={(e) => setDestination(e.target.value as DestinationCode)}
                   disabled={stage !== "checkout"}
-                  className="mt-1 rounded border border-zinc-300 bg-white px-2 py-1.5 disabled:opacity-50"
+                  className={FIELD}
                 >
                   {Object.values(DESTINATIONS).map((d) => (
                     <option key={d.code} value={d.code}>
@@ -276,7 +396,7 @@ export function Checkout() {
                 </select>
               </div>
               <div>
-                <label htmlFor="depart-date" className="block font-medium">
+                <label htmlFor="depart-date" className={LABEL}>
                   {t.departureDate}
                 </label>
                 <input
@@ -294,11 +414,11 @@ export function Checkout() {
                     if (!isValidTripDates(value, returnDate)) setReturnDate(addDays(value, 7));
                   }}
                   disabled={stage !== "checkout"}
-                  className="mt-1 rounded border border-zinc-300 bg-white px-2 py-1.5 disabled:opacity-50"
+                  className={FIELD}
                 />
               </div>
               <div>
-                <label htmlFor="return-date" className="block font-medium">
+                <label htmlFor="return-date" className={LABEL}>
                   {t.returnDate}
                 </label>
                 <input
@@ -312,11 +432,11 @@ export function Checkout() {
                     if (isValidTripDates(departDate, value)) setReturnDate(value);
                   }}
                   disabled={stage !== "checkout"}
-                  className="mt-1 rounded border border-zinc-300 bg-white px-2 py-1.5 disabled:opacity-50"
+                  className={FIELD}
                 />
               </div>
               <div>
-                <label htmlFor="adults" className="block font-medium">
+                <label htmlFor="adults" className={LABEL}>
                   {t.adults}
                 </label>
                 <select
@@ -324,7 +444,7 @@ export function Checkout() {
                   value={adults}
                   onChange={(e) => setAdults(Number(e.target.value))}
                   disabled={stage !== "checkout"}
-                  className="mt-1 rounded border border-zinc-300 bg-white px-2 py-1.5 disabled:opacity-50"
+                  className={FIELD}
                 >
                   {Array.from({ length: TRIP.maxAdults }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
@@ -338,63 +458,86 @@ export function Checkout() {
 
           {/* Insurance offer: hidden entirely when XCover has no offer, so checkout is never blocked */}
           {stage === "checkout" && offerState.status === "loading" && (
-            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-600">
-              {t.checkingOffer}
-            </section>
+            <section className={`${CARD} p-5 text-sm text-zinc-600`}>{t.checkingOffer}</section>
           )}
 
           {stage === "checkout" && offer && content && product && (
-            <section className="rounded-lg border border-zinc-200 bg-white p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-lg font-semibold">{content.title ?? t.travelProtection}</h2>
-                {content.credibility_badge && (
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
-                    {content.credibility_badge}
-                  </span>
+            <section className={`${CARD} overflow-hidden border-t-4 border-t-[#00a1de]`}>
+              <div className="p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-semibold text-[#003145]">{content.title ?? t.travelProtection}</h3>
+                    {content.credibility_badge && (
+                      <span className="mt-1 inline-block rounded-full bg-[#fff3d6] px-2.5 py-0.5 text-xs font-semibold text-[#6b4a00]">
+                        {content.credibility_badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-right">
+                    <span className="block text-2xl font-semibold text-[#003145]">{money(premium)}</span>
+                    <span className="text-xs text-zinc-600">{t.travellerCount(adults)}</span>
+                  </p>
+                </div>
+                {content.description && <p className="mt-2 text-sm text-zinc-700">{content.description}</p>}
+
+                <ul className="mt-4 space-y-2 text-sm">
+                  {Object.values(content.benefits ?? {}).map((b) => (
+                    <li key={b} className="flex gap-2">
+                      <span className="mt-0.5 text-[#007a4d]">
+                        <CheckIcon />
+                      </span>
+                      <span>{plainText(b)}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {Object.values(content.exclusions ?? {}).length > 0 && (
+                  <p className="mt-3 text-xs text-zinc-600">
+                    {t.notCovered} {Object.values(content.exclusions ?? {}).map(plainText).join(" ")}
+                  </p>
                 )}
-              </div>
-              {content.description && <p className="mt-1 text-sm text-zinc-700">{content.description}</p>}
 
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
-                {Object.values(content.benefits ?? {}).map((b) => (
-                  <li key={b}>{plainText(b)}</li>
-                ))}
-              </ul>
-
-              {Object.values(content.exclusions ?? {}).length > 0 && (
-                <p className="mt-2 text-xs text-zinc-600">
-                  {t.notCovered} {Object.values(content.exclusions ?? {}).map(plainText).join(" ")}
+                <p className="mt-3 text-sm">
+                  <a href={product.details.pds_url} target="_blank" rel="noopener noreferrer" className="text-[#006b9a] underline">
+                    {t.policyWording}
+                  </a>
                 </p>
-              )}
 
-              <p className="mt-3 text-sm">
-                <a href={product.details.pds_url} target="_blank" rel="noopener noreferrer" className="text-[#0074a8] underline">
-                  {t.policyWording}
-                </a>
-              </p>
+                <fieldset className="mt-4 space-y-2">
+                  <legend className="sr-only">{t.protectionChoice}</legend>
+                  <label className={option(choice === "add")}>
+                    <input
+                      type="radio"
+                      name="protection"
+                      checked={choice === "add"}
+                      onChange={() => setChoice("add")}
+                      className="accent-[#006b9a]"
+                    />
+                    <span>
+                      {t.yesProtect} <strong>{money(premium)}</strong> ({t.travellerCount(adults)})
+                    </span>
+                  </label>
+                  <label className={option(choice === "decline")}>
+                    <input
+                      type="radio"
+                      name="protection"
+                      checked={choice === "decline"}
+                      onChange={() => setChoice("decline")}
+                      className="accent-[#006b9a]"
+                    />
+                    <span>{offer.content.negative_cta ? offer.content.negative_cta : t.noThanks}</span>
+                  </label>
+                </fieldset>
 
-              <fieldset className="mt-4 space-y-2">
-                <legend className="sr-only">{t.protectionChoice}</legend>
-                <label className="flex cursor-pointer items-center gap-2 rounded border border-zinc-300 p-3 text-sm">
-                  <input type="radio" name="protection" checked={choice === "add"} onChange={() => setChoice("add")} />
-                  <span>
-                    {t.yesProtect} <strong>{money(premium)}</strong> ({t.travellerCount(adults)})
-                  </span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 rounded border border-zinc-300 p-3 text-sm">
-                  <input type="radio" name="protection" checked={choice === "decline"} onChange={() => setChoice("decline")} />
-                  <span>{offer.content.negative_cta ? offer.content.negative_cta : t.noThanks}</span>
-                </label>
-              </fieldset>
-
-              <p className="mt-3 text-xs text-zinc-500">{plainText(content.disclaimer_html)}</p>
+                <p className="mt-3 text-xs text-zinc-600">{plainText(content.disclaimer_html)}</p>
+              </div>
             </section>
           )}
 
           {/* Basket */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-4">
-            <h2 className="text-lg font-semibold">{t.basket}</h2>
-            <dl className="mt-2 space-y-1 text-sm">
+          <section className={`${CARD} p-5`}>
+            <h3 className="text-lg font-semibold text-[#003145]">{t.basket}</h3>
+            <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt>
                   {t.flights}, {t.adultCount(adults)}
@@ -407,9 +550,9 @@ export function Checkout() {
                   <dd>{money(booking?.total_price ?? premium)}</dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-zinc-200 pt-1 font-semibold">
-                <dt>{t.total}</dt>
-                <dd>{money(total)}</dd>
+              <div className="flex items-baseline justify-between border-t border-zinc-200 pt-3 text-[#003145]">
+                <dt className="font-semibold">{t.total}</dt>
+                <dd className="text-2xl font-semibold">{money(total)}</dd>
               </div>
             </dl>
 
@@ -418,7 +561,7 @@ export function Checkout() {
                 <button
                   onClick={pay}
                   disabled={!canPay}
-                  className="mt-4 w-full rounded bg-[#003145] px-4 py-2.5 font-semibold text-white disabled:opacity-40"
+                  className="mt-4 w-full rounded-md bg-[#006b9a] px-4 py-3 text-base font-semibold text-white hover:bg-[#005880] disabled:bg-zinc-200 disabled:text-zinc-600"
                 >
                   {stage === "paying" ? t.processing : `${t.pay} ${money(total)}`}
                 </button>
@@ -429,44 +572,14 @@ export function Checkout() {
             )}
           </section>
 
-          {/* Partner view: what the airline earns, and a control for showing the slow-response behaviour */}
-          {stage === "checkout" && (
-            <section className="rounded-lg border border-dashed border-zinc-300 bg-white p-4 text-sm">
-              <h2 className="text-lg font-semibold">Partner view</h2>
-              <p className="text-zinc-600">Not shown to customers.</p>
-              <p className="mt-2">
-                {offer && commission !== null ? (
-                  <>
-                    KLM commission if this policy is sold: <strong>{money(commission)}</strong> of the{" "}
-                    {money(premium)} premium.
-                  </>
-                ) : offerState.status === "loading" ? (
-                  "Waiting for the offer…"
-                ) : (
-                  "No offer for this checkout, so no commission. The flight booking is unaffected."
-                )}
-              </p>
-              {language !== "en" && offer && (
-                <p className="mt-2">
-                  XCover was asked for <span className="font-mono">language: &quot;{language}&quot;</span>. This sandbox holds English
-                  insurance text only, so the offer above is in English; the policy wording link is the {LANGUAGES[language].label} one.
-                </p>
-              )}
-              <label className="mt-3 flex cursor-pointer items-center gap-2">
-                <input type="checkbox" checked={slowResponse} onChange={(e) => setSlowResponse(e.target.checked)} />
-                <span>
-                  Delay XCover&apos;s response by {SLOW_RESPONSE_MS / 1000} seconds (the offer times out after 3 seconds)
-                </span>
-              </label>
-            </section>
-          )}
-
           {/* After payment */}
           {(stage === "paid" || stage === "cancelling" || stage === "cancelled") && (
-            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm">
-              <h2 className="text-lg font-semibold">
+            <section
+              className={`${CARD} border-l-4 p-5 text-sm ${stage === "cancelled" ? "border-l-zinc-400" : "border-l-[#007a4d]"}`}
+            >
+              <h3 className="text-lg font-semibold text-[#003145]">
                 {stage === "cancelled" ? t.tripCancelled : t.bookingConfirmed}
-              </h2>
+              </h3>
 
               {booking ? (
                 <p className="mt-1">
@@ -475,7 +588,7 @@ export function Checkout() {
                   {booking.coi?.url && stage !== "cancelled" && (
                     <>
                       {" · "}
-                      <a href={booking.coi.url} target="_blank" rel="noopener noreferrer" className="text-[#0074a8] underline">
+                      <a href={booking.coi.url} target="_blank" rel="noopener noreferrer" className="text-[#006b9a] underline">
                         {t.certificate}
                       </a>
                     </>
@@ -490,33 +603,70 @@ export function Checkout() {
                   {t.refund} {money(refund)}
                 </p>
               )}
-              {notice && <p className="mt-2 rounded bg-amber-50 p-2 text-amber-900">{notice}</p>}
+              {notice && <p className="mt-2 rounded-md bg-amber-50 p-2 text-amber-900">{notice}</p>}
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {stage !== "cancelled" && (
                   <button
                     onClick={cancelTrip}
                     disabled={stage === "cancelling"}
-                    className="rounded border border-red-300 px-3 py-1.5 text-red-800 disabled:opacity-50"
+                    className="rounded-md border border-red-300 bg-white px-3 py-2 text-red-800 hover:bg-red-50 disabled:opacity-50"
                   >
                     {stage === "cancelling" ? t.cancelling : t.cancelTrip}
                   </button>
                 )}
                 {booking && (
-                  <Link href="/manage" className="rounded border border-zinc-300 px-3 py-1.5">
+                  <Link href="/manage" className={SECONDARY_BUTTON}>
                     {t.manageBooking}
                   </Link>
                 )}
-                <button onClick={startOver} className="rounded border border-zinc-300 px-3 py-1.5">
+                <button onClick={startOver} className={SECONDARY_BUTTON}>
                   {t.newBooking}
                 </button>
               </div>
             </section>
           )}
+
+          {/* Partner view: what the airline earns, and a control for showing the slow-response behaviour */}
+          {stage === "checkout" && (
+            <section className="rounded-lg border border-dashed border-zinc-400 bg-zinc-50 p-5 text-sm">
+              <h3 className="text-base font-semibold text-zinc-800">
+                Partner view <span className="ml-1 font-normal text-zinc-600">· not shown to customers</span>
+              </h3>
+              <p className="mt-2">
+                {offer && commission !== null ? (
+                  <>
+                    KLM commission if this policy is sold: <strong>{money(commission)}</strong> of the {money(premium)} premium.
+                  </>
+                ) : offerState.status === "loading" ? (
+                  "Waiting for the offer…"
+                ) : (
+                  "No offer for this checkout, so no commission. The flight booking is unaffected."
+                )}
+              </p>
+              {language !== "en" && offer && (
+                <p className="mt-2">
+                  XCover was asked for <span className="font-mono">language: &quot;{language}&quot;</span>. This sandbox holds English
+                  insurance text only, so the offer above is in English; the policy wording link is the {LANGUAGES[language].label} one.
+                </p>
+              )}
+              <label className="mt-3 flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={slowResponse}
+                  onChange={(e) => setSlowResponse(e.target.checked)}
+                  className="accent-[#006b9a]"
+                />
+                <span>
+                  Delay XCover&apos;s response by {SLOW_RESPONSE_MS / 1000} seconds (the offer times out after 3 seconds)
+                </span>
+              </label>
+            </section>
+          )}
         </main>
 
         <aside>
-          <Inspector calls={calls} />
+          <Inspector calls={calls} onClear={clearCalls} />
         </aside>
       </div>
     </div>

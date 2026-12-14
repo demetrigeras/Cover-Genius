@@ -181,7 +181,7 @@ export function ManageBookings() {
   const [bookings, setBookings] = useState<Booking[] | null>(null);
   const [openForm, setOpenForm] = useState<string | null>(null); // booking id whose claim form is open
   const [openDateForm, setOpenDateForm] = useState<string | null>(null); // booking id whose date form is open
-  const { calls, callApi } = useApiLog();
+  const { calls, callApi, clearCalls } = useApiLog();
 
   const refresh = useCallback(async () => {
     try {
@@ -341,6 +341,7 @@ export function ManageBookings() {
 
         <aside>
           <Inspector
+            onClear={clearCalls}
             title="API and webhook log"
             calls={calls}
             description="Date changes sent to XCover and claim status webhooks received by this app, newest first. Each row shows the request and the reply."

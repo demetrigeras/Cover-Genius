@@ -25,5 +25,8 @@ export function useApiLog() {
     }
   }, []);
 
-  return { calls, callApi };
+  /** Empty the log. Calls made afterwards are listed as usual. */
+  const clearCalls = useCallback(() => setCalls([]), []);
+
+  return { calls, callApi, clearCalls };
 }

@@ -3,6 +3,12 @@ import type { LanguageCode } from "@/lib/trip";
 // KLM's own checkout text in each language. The insurance card's name, description, benefits and
 // disclaimer are not here: they come from XCover's response, in whatever language XCover returns.
 const en = {
+  pageTitle: "Review your trip and pay",
+  steps: ["Flights", "Passenger details", "Extras and payment"],
+  outbound: "Outbound",
+  inbound: "Return",
+  travellers: "Travellers",
+  timesInUtc: "Times shown in UTC",
   market: "Market",
   language: "Language",
   yourTrip: "Your trip",
@@ -44,6 +50,12 @@ const en = {
 };
 
 const nl: typeof en = {
+  pageTitle: "Controleer uw reis en betaal",
+  steps: ["Vluchten", "Passagiersgegevens", "Extra’s en betaling"],
+  outbound: "Heenreis",
+  inbound: "Terugreis",
+  travellers: "Reizigers",
+  timesInUtc: "Tijden in UTC",
   market: "Markt",
   language: "Taal",
   yourTrip: "Uw reis",

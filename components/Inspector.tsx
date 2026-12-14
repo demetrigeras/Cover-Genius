@@ -32,14 +32,27 @@ export function Inspector({
   calls,
   title = "API inspector",
   description = DEFAULT_DESCRIPTION,
+  onClear,
 }: {
   calls: ApiCall[];
+  onClear?: () => void;
   title?: string;
   description?: string;
 }) {
   return (
     <section className="rounded-lg border border-zinc-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {onClear && (
+          <button
+            onClick={onClear}
+            disabled={calls.length === 0}
+            className="rounded-md border border-zinc-300 bg-white px-3 py-1 text-sm hover:bg-zinc-50 disabled:opacity-50"
+          >
+            Clear logs
+          </button>
+        )}
+      </div>
       <p className="mt-1 text-sm text-zinc-600">{description}</p>
 
       {calls.length === 0 && <p className="mt-4 text-sm text-zinc-500">No calls yet.</p>}
